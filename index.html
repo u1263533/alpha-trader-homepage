@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALPHA TRADER // Personal Terminal</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --cyan: #00f0ff;
+  --cyan-dim: #00f0ff44;
+  --cyan-glow: #00f0ffaa;
+  --green: #00ff88;
+  --green-dim: #00ff8844;
+  --red: #ff3366;
+  --gold: #ffcc00;
+  --bg-deep: #030812;
+  --bg-panel: #0a1628;
+  --bg-card: #0d1f3c;
+  --border: #1a3a5c;
+  --text: #c8dce8;
+  --text-dim: #4a6a8a;
+  --scanline: rgba(0, 240, 255, 0.03);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg-deep);
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  overflow-x: hidden;
+  cursor: crosshair;
+}
+
+/* GLOBAL SCANLINES */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    var(--scanline) 2px,
+    var(--scanline) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* GRID BACKGROUND */
+.grid-bg {
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 60px 60px;
+  opacity: 0.08;
+  z-index: 0;
+}
+
+/* FLOATING PARTICLES */
+.particles {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.particle {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: var(--cyan);
+  border-radius: 50%;
+  animation: float-up linear infinite;
+  opacity: 0;
+}
+@keyframes float-up {
+  0% { transform: translateY(100vh) scale(0); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 0.6; }
+  100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+}
+
+/* NAVIGATION */
+.nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  padding: 20px 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  backdrop-filter: blur(20px);
+  background: rgba(3, 8, 18, 0.8);
+  border-bottom: 1px solid var(--border);
+}
+.nav-logo {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  font-size: 1.1rem;
+  letter-spacing: 4px;
+  color: var(--cyan);
+  text-shadow: 0 0 20px var(--cyan-dim);
+}
+.nav-logo span { color: var(--text-dim); font-weight: 400; font-size: 0.7rem; letter-spacing: 2px; display: block; }
+.nav-links { display: flex; gap: 30px; }
+.nav-links a {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  text-decoration: none;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  transition: all 0.3s;
+  position: relative;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 0;
+  height: 1px;
+  background: var(--cyan);
+  transition: width 0.3s;
+  box-shadow: 0 0 8px var(--cyan-dim);
+}
+.nav-links a:hover { color: var(--cyan); }
+.nav-links a:hover::after { width: 100%; }
+.status-dot {
+  width: 6px; height: 6px;
+  background: var(--green);
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 8px;
+  animation: pulse-dot 2s ease infinite;
+  box-shadow: 0 0 10px var(--green);
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* HERO SECTION */
+.hero {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: 120px 60px 60px;
+  position: relative;
+  z-index: 2;
+  gap: 40px;
+}
+.hero-left { position: relative; }
+.hero-tag {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--cyan);
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hero-tag::before {
+  content: '//';
+  color: var(--text-dim);
+}
+.hero-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 2px;
+  margin-bottom: 24px;
+}
+.hero-title .line1 { color: var(--text); display: block; }
+.hero-title .line2 {
+  color: var(--cyan);
+  text-shadow: 0 0 40px var(--cyan-dim), 0 0 80px rgba(0,240,255,0.1);
+  display: block;
+}
+.hero-subtitle {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 1.15rem;
+  color: var(--text-dim);
+  line-height: 1.8;
+  max-width: 480px;
+  margin-bottom: 40px;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+}
+.hero-subtitle strong {
+  color: var(--cyan);
+  font-weight: 600;
+}
+
+/* STATS ROW */
+.stats-row {
+  display: flex;
+  gap: 40px;
+  margin-bottom: 40px;
+}
+.stat-block {
+  position: relative;
+  padding-left: 16px;
+  border-left: 2px solid var(--cyan-dim);
+}
+.stat-block::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -4px;
+  width: 6px;
+  height: 6px;
+  background: var(--cyan);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--cyan);
+}
+.stat-value {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--cyan);
+  line-height: 1;
+}
+.stat-value .unit { font-size: 0.8rem; color: var(--text-dim); margin-left: 2px; }
+.stat-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-top: 6px;
+}
+
+/* CTA BUTTON */
+.cta-group { display: flex; gap: 16px; }
+.cta-btn {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  padding: 14px 32px;
+  border: 1px solid var(--cyan);
+  background: transparent;
+  color: var(--cyan);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.4s;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.cta-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--cyan);
+  transform: translateX(-101%);
+  transition: transform 0.4s;
+  z-index: -1;
+}
+.cta-btn:hover {
+  color: var(--bg-deep);
+  text-shadow: none;
+}
+.cta-btn:hover::before { transform: translateX(0); }
+.cta-btn.secondary {
+  border-color: var(--border);
+  color: var(--text-dim);
+}
+.cta-btn.secondary::before { background: var(--border); }
+.cta-btn.secondary:hover { color: var(--text); }
+
+/* HERO IMAGE */
+.hero-right {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.hero-img-container {
+  position: relative;
+  width: 420px;
+  height: 540px;
+}
+.hero-img-container img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(20%) contrast(1.1);
+  position: relative;
+  z-index: 2;
+  clip-path: polygon(0 0, 100% 0, 100% 92%, 88% 100%, 0 100%);
+}
+.hero-img-frame {
+  position: absolute;
+  inset: -12px;
+  border: 1px solid var(--cyan-dim);
+  clip-path: polygon(0 0, 100% 0, 100% 92%, 88% 100%, 0 100%);
+  z-index: 1;
+}
+.hero-img-frame::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 40px;
+  height: 40px;
+  border-top: 2px solid var(--cyan);
+  border-left: 2px solid var(--cyan);
+}
+.hero-img-frame::after {
+  content: '';
+  position: absolute;
+  bottom: 20px;
+  right: -1px;
+  width: 40px;
+  height: 40px;
+  border-bottom: 2px solid var(--cyan);
+  border-right: 2px solid var(--cyan);
+}
+.hero-img-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: linear-gradient(180deg, transparent 60%, var(--bg-deep));
+  pointer-events: none;
+}
+.hero-img-glitch {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: glitch-flash 8s ease infinite;
+}
+@keyframes glitch-flash {
+  0%, 95%, 100% { opacity: 0; }
+  96% { opacity: 0.8; transform: translate(4px, -2px); }
+  97% { opacity: 0; }
+  98% { opacity: 0.5; transform: translate(-3px, 1px); }
+}
+
+/* DATA TICKER */
+.hero-data-col {
+  position: absolute;
+  right: -60px;
+  top: 0;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.55rem;
+  color: var(--text-dim);
+  writing-mode: vertical-rl;
+  letter-spacing: 4px;
+  opacity: 0.4;
+}
+.corner-tag {
+  position: absolute;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--cyan);
+  letter-spacing: 2px;
+  z-index: 5;
+}
+.corner-tag.top-right { top: 8px; right: 12px; }
+.corner-tag.bottom-left { bottom: 16px; left: 12px; }
+
+/* SECTION STYLES */
+section {
+  position: relative;
+  z-index: 2;
+  padding: 100px 60px;
+}
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 60px;
+}
+.section-number {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.7rem;
+  color: var(--cyan-dim);
+  letter-spacing: 4px;
+}
+.section-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.8rem;
+  font-weight: 700;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+.section-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border), transparent);
+}
+
+/* ABOUT SECTION */
+.about-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: start;
+}
+.about-text p {
+  font-size: 1.05rem;
+  line-height: 2;
+  color: var(--text-dim);
+  margin-bottom: 24px;
+}
+.about-text p strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.about-text .highlight {
+  color: var(--cyan);
+  font-weight: 500;
+}
+
+/* DATA CARDS */
+.data-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.data-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.4s;
+}
+.data-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 100%;
+  background: var(--cyan);
+  transform: scaleY(0);
+  transition: transform 0.4s;
+  transform-origin: top;
+}
+.data-card:hover::before { transform: scaleY(1); }
+.data-card:hover {
+  border-color: var(--cyan-dim);
+  background: var(--bg-card);
+  transform: translateY(-2px);
+}
+.data-card-icon {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--cyan-dim);
+  letter-spacing: 3px;
+  margin-bottom: 12px;
+}
+.data-card-value {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.data-card-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+}
+
+/* TIMELINE */
+.timeline {
+  position: relative;
+  padding-left: 40px;
+  max-width: 800px;
+}
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(180deg, var(--cyan), var(--cyan-dim), transparent);
+}
+.timeline-item {
+  position: relative;
+  padding: 0 0 50px 30px;
+}
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: -40px;
+  top: 6px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--cyan);
+  background: var(--bg-deep);
+  transform: rotate(45deg);
+}
+.timeline-item:hover::before {
+  background: var(--cyan);
+  box-shadow: 0 0 12px var(--cyan);
+}
+.timeline-year {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.8rem;
+  color: var(--cyan);
+  letter-spacing: 4px;
+  margin-bottom: 8px;
+}
+.timeline-title {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.timeline-desc {
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  line-height: 1.7;
+}
+
+/* GALLERY SECTION */
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.gallery-item {
+  position: relative;
+  aspect-ratio: 3/4;
+  overflow: hidden;
+  cursor: pointer;
+}
+.gallery-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(40%) contrast(1.05);
+  transition: all 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.gallery-item:hover img {
+  filter: grayscale(0%) contrast(1.1);
+  transform: scale(1.05);
+}
+.gallery-item::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 50%, rgba(3,8,18,0.7));
+  transition: opacity 0.4s;
+}
+.gallery-item:hover::after { opacity: 0.3; }
+.gallery-item .gallery-label {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--cyan);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  z-index: 2;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all 0.4s;
+}
+.gallery-item:hover .gallery-label {
+  opacity: 1;
+  transform: translateY(0);
+}
+.gallery-item .gallery-index {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.6rem;
+  color: var(--cyan-dim);
+  z-index: 2;
+  letter-spacing: 2px;
+}
+
+/* TICKER BAR */
+.ticker-bar {
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 0;
+  position: relative;
+  z-index: 2;
+}
+.ticker-track {
+  display: flex;
+  animation: ticker-scroll 30s linear infinite;
+  width: max-content;
+}
+@keyframes ticker-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.ticker-item {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 3px;
+  white-space: nowrap;
+  padding: 0 40px;
+  color: var(--text-dim);
+}
+.ticker-item .up { color: var(--green); }
+.ticker-item .down { color: var(--red); }
+.ticker-item .symbol { color: var(--text); }
+
+/* PHILOSOPHY SECTION */
+.philosophy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+.phi-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  padding: 40px 30px;
+  position: relative;
+  transition: all 0.5s;
+}
+.phi-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, var(--cyan), transparent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s;
+}
+.phi-card:hover::after { transform: scaleX(1); }
+.phi-card:hover {
+  border-color: var(--cyan-dim);
+  transform: translateY(-4px);
+}
+.phi-number {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 2.5rem;
+  font-weight: 900;
+  color: var(--cyan-dim);
+  line-height: 1;
+  margin-bottom: 20px;
+}
+.phi-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.85rem;
+  letter-spacing: 3px;
+  color: var(--text);
+  margin-bottom: 12px;
+  text-transform: uppercase;
+}
+.phi-desc {
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  line-height: 1.8;
+}
+
+/* CONTACT */
+.contact-block {
+  max-width: 600px;
+  text-align: center;
+  margin: 0 auto;
+}
+.contact-block p {
+  font-size: 1rem;
+  color: var(--text-dim);
+  line-height: 1.8;
+  margin-bottom: 30px;
+}
+.contact-links {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+.contact-link {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-decoration: none;
+  padding: 12px 24px;
+  border: 1px solid var(--border);
+  transition: all 0.3s;
+}
+.contact-link:hover {
+  color: var(--cyan);
+  border-color: var(--cyan);
+  box-shadow: 0 0 20px var(--cyan-dim);
+}
+
+/* FOOTER */
+.footer {
+  position: relative;
+  z-index: 2;
+  border-top: 1px solid var(--border);
+  padding: 40px 60px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.footer-left {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  letter-spacing: 3px;
+}
+.footer-right {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.55rem;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+}
+
+/* ANIMATED STOCK LINE */
+.stock-line-bg {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 200px;
+  opacity: 0.15;
+  z-index: 0;
+}
+.stock-line-bg svg { width: 100%; height: 100%; }
+.stock-line-bg path {
+  stroke: var(--cyan);
+  stroke-width: 1.5;
+  fill: none;
+  stroke-dasharray: 2000;
+  stroke-dashoffset: 2000;
+  animation: draw-line 4s ease forwards;
+}
+@keyframes draw-line {
+  to { stroke-dashoffset: 0; }
+}
+
+/* SCROLL ANIMATIONS */
+.fade-in {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.fade-in.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.fade-in-left {
+  opacity: 0;
+  transform: translateX(-40px);
+  transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.fade-in-left.visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+.fade-in-right {
+  opacity: 0;
+  transform: translateX(40px);
+  transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.fade-in-right.visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* TYPING CURSOR */
+.typing-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: var(--cyan);
+  margin-left: 4px;
+  animation: blink-cursor 1s step-end infinite;
+  vertical-align: text-bottom;
+}
+@keyframes blink-cursor {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+/* HEX DECORATION */
+.hex-deco {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  border: 1px solid var(--cyan-dim);
+  opacity: 0.1;
+  transform: rotate(45deg);
+  animation: hex-spin 20s linear infinite;
+}
+@keyframes hex-spin {
+  to { transform: rotate(405deg); }
+}
+
+/* GLITCH TEXT */
+.glitch {
+  position: relative;
+}
+.glitch::before,
+.glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.glitch::before {
+  color: var(--red);
+  z-index: -1;
+  animation: glitch-1 3s infinite linear alternate-reverse;
+}
+.glitch::after {
+  color: var(--cyan);
+  z-index: -2;
+  animation: glitch-2 2s infinite linear alternate-reverse;
+}
+@keyframes glitch-1 {
+  0%, 95% { clip-path: inset(0 0 0 0); transform: translate(0); }
+  96% { clip-path: inset(20% 0 60% 0); transform: translate(-3px, 1px); }
+  97% { clip-path: inset(60% 0 10% 0); transform: translate(2px, -1px); }
+  98% { clip-path: inset(40% 0 30% 0); transform: translate(-1px, 2px); }
+  99% { clip-path: inset(80% 0 5% 0); transform: translate(1px, -1px); }
+  100% { clip-path: inset(0 0 0 0); transform: translate(0); }
+}
+@keyframes glitch-2 {
+  0%, 93% { clip-path: inset(0 0 0 0); transform: translate(0); }
+  94% { clip-path: inset(30% 0 50% 0); transform: translate(2px, 1px); }
+  96% { clip-path: inset(70% 0 5% 0); transform: translate(-2px, -1px); }
+  98% { clip-path: inset(10% 0 70% 0); transform: translate(1px, 2px); }
+  100% { clip-path: inset(0 0 0 0); transform: translate(0); }
+}
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; padding: 120px 24px 40px; }
+  .hero-right { order: -1; }
+  .hero-img-container { width: 300px; height: 400px; }
+  .about-grid { grid-template-columns: 1fr; }
+  .gallery-grid { grid-template-columns: repeat(2, 1fr); }
+  .philosophy-grid { grid-template-columns: 1fr; }
+  section { padding: 60px 24px; }
+  .nav { padding: 16px 24px; }
+  .stats-row { flex-wrap: wrap; gap: 24px; }
+  .data-cards { grid-template-columns: 1fr; }
+  .hero-data-col { display: none; }
+}
+
+/* CUSTOM SCROLLBAR */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg-deep); }
+::-webkit-scrollbar-thumb { background: var(--cyan-dim); }
+::-webkit-scrollbar-thumb:hover { background: var(--cyan); }
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+
+<!-- PARTICLES -->
+<div class="particles" id="particles"></div>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo">
+    ALPHA<br>
+    <span>TRADER.TERMINAL</span>
+  </div>
+  <div class="nav-links">
+    <a href="#about"><span class="status-dot"></span>ABOUT</a>
+    <a href="#timeline">CAREER</a>
+    <a href="#gallery">GALLERY</a>
+    <a href="#philosophy">PHILOSOPHY</a>
+    <a href="#contact">CONTACT</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left fade-in-left">
+    <div class="hero-tag">SYSTEM ONLINE &mdash; ACTIVE TRADER</div>
+    <h1 class="hero-title">
+      <span class="line1">FINANCIAL</span>
+      <span class="line2 glitch" data-text="ALPHA HUNTER">ALPHA HUNTER</span>
+    </h1>
+    <p class="hero-subtitle">
+      <strong>178cm / 145斤</strong> &mdash; 肌肉猛男<br>
+      专注于金融板块<strong>二级市场</strong>，从业十年。<br>
+      十四岁初涉股海，以数据驱动决策，<br>
+      用纪律穿越牛熊。<span class="typing-cursor"></span>
+    </p>
+    <div class="stats-row">
+      <div class="stat-block">
+        <div class="stat-value">10<span class="unit">+YRS</span></div>
+        <div class="stat-label">MARKET EXP</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-value">178<span class="unit">CM</span></div>
+        <div class="stat-label">HEIGHT</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-value">145<span class="unit">斤</span></div>
+        <div class="stat-label">WEIGHT</div>
+      </div>
+    </div>
+    <div class="cta-group">
+      <a href="#about" class="cta-btn">EXPLORE MORE &rarr;</a>
+      <a href="#contact" class="cta-btn secondary">GET IN TOUCH</a>
+    </div>
+  </div>
+  <div class="hero-right fade-in-right">
+    <div class="hero-img-container">
+      <img src="images/c955f90d89b1a2c50635934a2479f7fa.jpg" alt="Profile">
+      <div class="hero-img-frame"></div>
+      <div class="hero-img-overlay"></div>
+      <div class="hero-img-glitch"></div>
+      <span class="corner-tag top-right">ID://ALPHA</span>
+      <span class="corner-tag bottom-left">SYS.ONLINE</span>
+    </div>
+    <div class="hero-data-col">UPLINK &bull; 00:00:00 &bull; SH &bull; SZ &bull; HK &bull; LIVE FEED</div>
+  </div>
+  <div class="stock-line-bg">
+    <svg viewBox="0 0 1200 200" preserveAspectRatio="none">
+      <path d="M0,150 L50,140 L100,145 L150,120 L200,130 L250,90 L300,100 L350,60 L400,80 L450,40 L500,70 L550,30 L600,50 L650,20 L700,45 L750,35 L800,55 L850,25 L900,40 L950,15 L1000,30 L1050,20 L1100,35 L1150,10 L1200,25"/>
+    </svg>
+  </div>
+  <div class="hex-deco" style="right: -40px; bottom: 60px;"></div>
+</section>
+
+<!-- STOCK TICKER -->
+<div class="ticker-bar">
+  <div class="ticker-track">
+    <span class="ticker-item"><span class="symbol">SH000001</span> 上证指数 <span class="up">+1.28%</span></span>
+    <span class="ticker-item"><span class="symbol">SZ399001</span> 深证成指 <span class="up">+1.85%</span></span>
+    <span class="ticker-item"><span class="symbol">SZ399006</span> 创业板指 <span class="up">+2.13%</span></span>
+    <span class="ticker-item"><span class="symbol">HSI</span> 恒生指数 <span class="down">-0.42%</span></span>
+    <span class="ticker-item"><span class="symbol">SPX</span> S&P500 <span class="up">+0.67%</span></span>
+    <span class="ticker-item"><span class="symbol">IXIC</span> NASDAQ <span class="up">+1.02%</span></span>
+    <span class="ticker-item">&bull; ALPHA TRADER TERMINAL v3.0 &bull; SYSTEM OPERATIONAL &bull;</span>
+    <span class="ticker-item"><span class="symbol">SH000001</span> 上证指数 <span class="up">+1.28%</span></span>
+    <span class="ticker-item"><span class="symbol">SZ399001</span> 深证成指 <span class="up">+1.85%</span></span>
+    <span class="ticker-item"><span class="symbol">SZ399006</span> 创业板指 <span class="up">+2.13%</span></span>
+    <span class="ticker-item"><span class="symbol">HSI</span> 恒生指数 <span class="down">-0.42%</span></span>
+    <span class="ticker-item"><span class="symbol">SPX</span> S&P500 <span class="up">+0.67%</span></span>
+    <span class="ticker-item"><span class="symbol">IXIC</span> NASDAQ <span class="up">+1.02%</span></span>
+    <span class="ticker-item">&bull; ALPHA TRADER TERMINAL v3.0 &bull; SYSTEM OPERATIONAL &bull;</span>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="section-header fade-in">
+    <span class="section-number">01</span>
+    <h2 class="section-title">ABOUT ME</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="about-grid">
+    <div class="about-text fade-in-left">
+      <p>
+        身高<strong>178cm</strong>，体重<strong>145斤</strong>，健身是我工作之外最大的爱好。
+        在交易台前需要极致的专注，在铁馆里则需要极致的突破 &mdash;
+        这两者的核心都是<span class="highlight">纪律与自控</span>。
+      </p>
+      <p>
+        <strong>十四岁</strong>初入股海，从最初对K线的懵懂好奇，
+        到如今对<span class="highlight">二级市场</span>的深度理解，
+        历经十年牛熊交替，见证过暴涨的狂欢与暴跌的恐慌。
+        市场教会我的不只是如何盈利，更是如何<span class="highlight">认知自己</span>。
+      </p>
+      <p>
+        专注于<strong>金融板块二级市场</strong>研究与交易，
+        对市场结构、资金流向、情绪周期有着深刻洞察。
+        追求的不是短期暴利，而是<span class="highlight">持续稳定的alpha收益</span>。
+      </p>
+    </div>
+    <div class="data-cards fade-in-right">
+      <div class="data-card">
+        <div class="data-card-icon">&lt;PHYSICAL/&gt;</div>
+        <div class="data-card-value">178cm</div>
+        <div class="data-card-label">HEIGHT // BUILD</div>
+      </div>
+      <div class="data-card">
+        <div class="data-card-icon">&lt;WEIGHT/&gt;</div>
+        <div class="data-card-value">145斤</div>
+        <div class="data-card-label">MUSCLE MASS</div>
+      </div>
+      <div class="data-card">
+        <div class="data-card-icon">&lt;CAREER/&gt;</div>
+        <div class="data-card-value">10年+</div>
+        <div class="data-card-label">MARKET EXPERIENCE</div>
+      </div>
+      <div class="data-card">
+        <div class="data-card-icon">&lt;FOCUS/&gt;</div>
+        <div class="data-card-value">A股</div>
+        <div class="data-card-label">SECONDARY MARKET</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TIMELINE -->
+<section id="timeline" style="background: var(--bg-panel);">
+  <div class="section-header fade-in">
+    <span class="section-number">02</span>
+    <h2 class="section-title">CAREER PATH</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="timeline">
+    <div class="timeline-item fade-in">
+      <div class="timeline-year">// 14岁</div>
+      <div class="timeline-title">初入股海</div>
+      <div class="timeline-desc">少年时期接触股票市场，在好奇心驱动下开始学习K线、均线、成交量等基础技术分析，点燃了对资本市场的终身热情。</div>
+    </div>
+    <div class="timeline-item fade-in">
+      <div class="timeline-year">// 学习积累期</div>
+      <div class="timeline-title">体系构建</div>
+      <div class="timeline-desc">系统研读经典投资著作，构建自己的交易体系。深入理解市场微观结构、筹码分布、资金博弈逻辑，从感性交易走向理性交易。</div>
+    </div>
+    <div class="timeline-item fade-in">
+      <div class="timeline-year">// 实战磨砺期</div>
+      <div class="timeline-title">穿越牛熊</div>
+      <div class="timeline-desc">经历完整的牛熊周期洗礼，在市场的极端波动中锤炼交易纪律与风控能力，逐步形成独特的金融板块投研方法论。</div>
+    </div>
+    <div class="timeline-item fade-in">
+      <div class="timeline-year">// 当前</div>
+      <div class="timeline-title">稳定输出Alpha</div>
+      <div class="timeline-desc">十年沉淀，专注金融板块二级市场交易与研究。追求稳定的超额收益，以数据驱动决策，用纪律对抗人性。</div>
+    </div>
+  </div>
+</section>
+
+<!-- GALLERY -->
+<section id="gallery">
+  <div class="section-header fade-in">
+    <span class="section-number">03</span>
+    <h2 class="section-title">GALLERY</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="gallery-grid fade-in">
+    <div class="gallery-item">
+      <img src="images/c955f90d89b1a2c50635934a2479f7fa.jpg" alt="Portrait" loading="lazy">
+      <span class="gallery-index">001</span>
+      <span class="gallery-label">// PORTRAIT</span>
+    </div>
+    <div class="gallery-item">
+      <img src="images/6c4deda16f2af5cf79a9669fe956ba9e.jpg" alt="Standing" loading="lazy">
+      <span class="gallery-index">002</span>
+      <span class="gallery-label">// FULL SHOT</span>
+    </div>
+    <div class="gallery-item">
+      <img src="images/22aecfebac7ffb61b5c51c14754f54a2.jpg" alt="Night City" loading="lazy">
+      <span class="gallery-index">003</span>
+      <span class="gallery-label">// NIGHT CITY</span>
+    </div>
+    <div class="gallery-item">
+      <img src="images/c8da2e69a796c528363fb1e73b023683.jpg" alt="Outdoor" loading="lazy">
+      <span class="gallery-index">004</span>
+      <span class="gallery-label">// OUTDOOR</span>
+    </div>
+    <div class="gallery-item">
+      <img src="images/b1ecd2ea06293b7e88bd4dcf1d1d0f45.jpg" alt="Night Scene" loading="lazy">
+      <span class="gallery-index">005</span>
+      <span class="gallery-label">// STREET</span>
+    </div>
+    <div class="gallery-item">
+      <img src="images/af2a24356b2ae0c5db69bb352cef6dd6.jpg" alt="Elevator" loading="lazy">
+      <span class="gallery-index">006</span>
+      <span class="gallery-label">// MIRROR</span>
+    </div>
+  </div>
+</section>
+
+<!-- PHILOSOPHY -->
+<section id="philosophy" style="background: var(--bg-panel);">
+  <div class="section-header fade-in">
+    <span class="section-number">04</span>
+    <h2 class="section-title">TRADING PHILOSOPHY</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="philosophy-grid">
+    <div class="phi-card fade-in">
+      <div class="phi-number">01</div>
+      <div class="phi-title">纪律至上</div>
+      <div class="phi-desc">交易如同健身，没有捷径可走。严格执行交易计划，不因短期波动动摇信念，不因贪婪和恐惧偏离系统。</div>
+    </div>
+    <div class="phi-card fade-in">
+      <div class="phi-number">02</div>
+      <div class="phi-title">数据驱动</div>
+      <div class="phi-desc">用数据说话，不做感性判断。深研资金流向、市场结构与情绪指标，在概率优势中寻找确定性机会。</div>
+    </div>
+    <div class="phi-card fade-in">
+      <div class="phi-number">03</div>
+      <div class="phi-title">敬畏市场</div>
+      <div class="phi-desc">十年市场教会我最重要的事：永远保持谦逊。风控是生存的底线，活着才有资格谈收益。</div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="section-header fade-in">
+    <span class="section-number">05</span>
+    <h2 class="section-title">CONNECT</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="contact-block fade-in">
+    <p>
+      如果你也是一名市场参与者，或对金融板块二级市场有独到见解，<br>
+      欢迎交流，共同进步。
+    </p>
+    <div class="contact-links">
+      <a href="#" class="contact-link">WECHAT</a>
+      <a href="#" class="contact-link">EMAIL</a>
+      <a href="#" class="contact-link">TWITTER/X</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-left">&copy; 2026 ALPHA TRADER TERMINAL // ALL RIGHTS RESERVED</div>
+  <div class="footer-right">SYS.VER 3.0.1 // UPTIME 99.97% // LAST UPDATE <span id="footerDate"></span></div>
+</footer>
+
+<script>
+// PARTICLES
+const particleContainer = document.getElementById('particles');
+for (let i = 0; i < 40; i++) {
+  const p = document.createElement('div');
+  p.classList.add('particle');
+  p.style.left = Math.random() * 100 + '%';
+  p.style.animationDuration = (8 + Math.random() * 12) + 's';
+  p.style.animationDelay = (Math.random() * 10) + 's';
+  p.style.width = p.style.height = (1 + Math.random() * 2) + 'px';
+  particleContainer.appendChild(p);
+}
+
+// SCROLL ANIMATIONS
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.15 });
+
+document.querySelectorAll('.fade-in, .fade-in-left, .fade-in-right').forEach(el => {
+  observer.observe(el);
+});
+
+// STAGGER ANIMATION for children
+document.querySelectorAll('.timeline-item, .phi-card, .data-card').forEach((el, i) => {
+  el.style.transitionDelay = (i % 4) * 0.15 + 's';
+});
+
+// FOOTER DATE
+document.getElementById('footerDate').textContent = new Date().toLocaleDateString('zh-CN');
+
+// SMOOTH NAV
+document.querySelectorAll('.nav-links a').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) target.scrollIntoView({ behavior: 'smooth' });
+  });
+});
+
+// NAV SCROLL EFFECT
+let lastScroll = 0;
+window.addEventListener('scroll', () => {
+  const nav = document.querySelector('.nav');
+  const scroll = window.scrollY;
+  if (scroll > 100) {
+    nav.style.borderBottomColor = 'var(--cyan-dim)';
+  } else {
+    nav.style.borderBottomColor = 'var(--border)';
+  }
+  lastScroll = scroll;
+});
+</script>
+
+</body>
+</html>
